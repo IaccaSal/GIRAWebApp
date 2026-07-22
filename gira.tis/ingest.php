@@ -388,8 +388,26 @@ function analizza_alert(
     $pos_validata_row->execute([':id' => $idDevice]);
     $posizione_validata = $pos_validata_row->fetchColumn() ?: null;
 
-    // Chiudi alert solo se la posizione VALIDATA è sicura
-    // (ignora campioni grezzi isolati — evita falsi reset)
+    // Chiudi alert immobilità se la posizione validata è cambiata rispetto all'alert aperto
+    $alert_aperto = $db->prepare(
+        "SELECT a.id, pl.posizione AS pos_alert
+           FROM gir_alert a
+           JOIN gir_posizione_log pl ON pl.id_device = a.id_device
+                                    AND pl.terminato_alle IS NULL
+          WHERE a.id_device = :id
+            AND a.tipo IN ('ROSSO','ARANCIO')
+            AND a.chiuso_alle IS NULL
+          LIMIT 1"
+    );
+    $alert_aperto->execute([':id' => $idDevice]);
+    $alert_aperto = $alert_aperto->fetch();
+
+    // Se c'è un alert aperto e la posizione validata è cambiata → chiudi
+    if ($alert_aperto && $posizione_validata && $alert_aperto['pos_alert'] !== $posizione_validata) {
+        chiudi_alert_immobilita($db, $idDevice);
+    }
+
+    // Chiudi alert se la posizione validata è ora sicura
     if ($posizione_validata && !in_array($posizione_validata, $posizioni_a_rischio)) {
         chiudi_alert_immobilita($db, $idDevice);
         return;
