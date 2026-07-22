@@ -393,7 +393,8 @@ function analizza_alert(
         "SELECT a.id, pl.posizione AS pos_alert
            FROM gir_alert a
            JOIN gir_posizione_log pl ON pl.id_device = a.id_device
-                                    AND pl.terminato_alle IS NULL
+                                    AND pl.iniziato_alle <= a.aperto_alle
+                                    AND (pl.terminato_alle IS NULL OR pl.terminato_alle > a.aperto_alle)
           WHERE a.id_device = :id
             AND a.tipo IN ('ROSSO','ARANCIO')
             AND a.chiuso_alle IS NULL
