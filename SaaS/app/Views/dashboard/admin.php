@@ -161,7 +161,7 @@
   setInterval(aggiornaCountdown, 1000);
 </script>
 
-<?php $extra_js = '<script src="' . APP_URL . '/assets/js/polling.js"></script>
+<?php $extra_js = '<script src="' . APP_URL . '/assets/js/polling.js?v=1"></script>
 <script>
 const POLLING_INTERVAL = ' . POLLING_INTERVAL . ';
 GiraPolling.avvia("dashboard-admin");
