@@ -82,9 +82,19 @@ asort($strutture_uniche);
           <?php elseif ($offline): ?>
             <span style="color:var(--amber);">Offline</span>
           <?php elseif ($d['posizione']): ?>
-            <?php $is_validata = $d['posizione_validata'] && $d['posizione'] === $d['posizione_validata']; ?>
-            <span style="color:var(--text); <?= $is_validata ? 'font-weight:700;' : 'opacity:0.65;' ?>">
-              <?= $d['posizione'] ?>
+            <?php
+            $is_validata = !empty($d['posizione_validata']) && $d['posizione'] === $d['posizione_validata'];
+            $minuti_validati = (int)($d['minuti_validati'] ?? 0);
+            $secondi_trascorsi = (int)($d['secondi_trascorsi_val'] ?? 0);
+            $secondi_rimanenti = max(1, 180 - $secondi_trascorsi);
+            ?>
+            <span style="color:var(--text); <?= $is_validata ? 'font-weight:700;' : 'opacity:0.65;' ?>"
+              <?= !$is_validata ? 'class="gira-countdown" data-seconds-left="' . $secondi_rimanenti . '"' : '' ?>>
+              <?php if ($is_validata): ?>
+                <?= htmlspecialchars($d['posizione']) ?> (<?= $minuti_validati ?>)
+              <?php else: ?>
+                <?= htmlspecialchars($d['posizione']) ?> (-<span class="timer-sec"><?= $secondi_rimanenti ?></span>s)
+              <?php endif; ?>
             </span>
           <?php else: ?>
             <span style="color:var(--muted);">—</span>
@@ -113,7 +123,68 @@ asort($strutture_uniche);
   <?php endif; ?>
   <?php if (!empty($device_filtrati)): ?>
     <div style="margin-top:var(--space-md); padding-top:var(--space-sm); border-top:1px solid var(--border); font-size:0.68rem; color:var(--muted);">
-      <strong>SUPINO</strong> = posizione validata &nbsp;·&nbsp; <span style="opacity:0.65;">SUPINO</span> = in aggiornamento
+      <strong>SUPINO (26)</strong> = posizione validata (minuti) &nbsp;·&nbsp; <span style="opacity:0.65;">SUPINO (-180s)</span> = in aggiornamento
     </div>
   <?php endif; ?>
 </div>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+
+    // 1. Ticker per il countdown locale (ogni secondo)
+    setInterval(() => {
+      document.querySelectorAll('.gira-countdown').forEach(el => {
+        let sec = parseInt(el.getAttribute('data-seconds-left'), 10);
+        if (sec > 0) {
+          sec--;
+          el.setAttribute('data-seconds-left', sec);
+          const timerSpan = el.querySelector('.timer-sec');
+          if (timerSpan) timerSpan.textContent = sec;
+        }
+      });
+    }, 1000);
+
+    // 2. Polling silente (HTML-over-the-wire) per aggiornare lo stato reale dal server
+    const intervalloPolling = 10000; // 10 secondi
+    let timerPolling = null;
+
+    function aggiornaTabella() {
+      // Usa l'URL attuale, così mantiene attivi eventuali filtri ?id_struttura=X
+      fetch(window.location.href)
+        .then(response => response.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, 'text/html');
+          const nuovaTabella = doc.querySelector('.table-stack');
+
+          if (nuovaTabella) {
+            // Sostituisce solo il contenuto della tabella, senza ricaricare la pagina
+            document.querySelector('.table-stack').innerHTML = nuovaTabella.innerHTML;
+          }
+        })
+        .catch(err => console.error('Errore durante l\'aggiornamento dei device:', err));
+    }
+
+    function avviaPolling() {
+      fermaPolling();
+      timerPolling = setInterval(aggiornaTabella, intervalloPolling);
+    }
+
+    function fermaPolling() {
+      if (timerPolling) clearInterval(timerPolling);
+      timerPolling = null;
+    }
+
+    avviaPolling();
+
+    // 3. Risparmio risorse: ferma il polling se cambi scheda (come nella dashboard)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        fermaPolling();
+      } else {
+        aggiornaTabella(); // Appena torni sulla tab, fa un aggiornamento istantaneo
+        avviaPolling();
+      }
+    });
+
+  });
+</script>

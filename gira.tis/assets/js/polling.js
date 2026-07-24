@@ -9,8 +9,9 @@
 
 const GiraPolling = (() => {
 
-    let _timer    = null;
+    let _timer = null;
     let _modalita = null;
+    let _listenerAggiunto = false;
     const _intervallo = (typeof POLLING_INTERVAL !== 'undefined') ? POLLING_INTERVAL : 10000;
 
     // ----------------------------------------------------------
@@ -18,22 +19,38 @@ const GiraPolling = (() => {
     // ----------------------------------------------------------
     function avvia(modalita) {
         _modalita = modalita;
+        ferma(); // Pulisce eventuali timer rimasti appesi
+        
         _ciclo();
         _timer = setInterval(_ciclo, _intervallo);
 
-        // Pausa quando tab non visibile
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                clearInterval(_timer);
-            } else {
-                _ciclo();
-                _timer = setInterval(_ciclo, _intervallo);
-            }
-        });
+        // Aggiungi il listener solo una volta
+        if (!_listenerAggiunto) {
+            document.addEventListener('visibilitychange', _handleVisibility);
+            _listenerAggiunto = true;
+        }
     }
 
     function ferma() {
-        clearInterval(_timer);
+        if (_timer) clearInterval(_timer);
+        _timer = null;
+    }
+
+    // ----------------------------------------------------------
+    //  Gestione Visibilità (cambio tab)
+    // ----------------------------------------------------------
+    function _handleVisibility() {
+        if (document.hidden) {
+            // Tab nascosta: ferma il timer
+            if (_timer) clearInterval(_timer);
+            _timer = null;
+        } else {
+            // Tab visibile: fai subito un ciclo e fai ripartire il timer (se non c'è già)
+            if (!_timer) {
+                _ciclo();
+                _timer = setInterval(_ciclo, _intervallo);
+            }
+        }
     }
 
     // ----------------------------------------------------------
@@ -97,11 +114,7 @@ const GiraPolling = (() => {
                 });
                 
                 // Se ci sono nuovi alert → ricarica la pagina per mostrare le righe complete
-                // Debug
                 if (haNewAlert) {
-                    //console.log('Nuovo alert rilevato — tentativo reload');
-                    //console.log('IDs ricevuti:', ids_ricevuti);
-                    //console.log('IDs in pagina:', Array.from(righe_esistenti).map(r => parseInt(r.dataset.alertId)));
                     window.location.href = window.location.href;
                     return;
                 }
@@ -159,7 +172,32 @@ const GiraPolling = (() => {
 
                     // Aggiorna posizione
                     const posEl = riga.querySelector('.gira-posizione');
-                    if (posEl && d.posizione) posEl.textContent = d.posizione;
+                    if (posEl && d.posizione) {
+                        if (!offline) {
+                            const isValidata = d.posizione_validata && (d.posizione === d.posizione_validata);
+                            const minutiValidati = d.minuti_validati ?? 0;
+                            const secondiTrascorsi = d.secondi_trascorsi_val ?? 0;
+                            
+                            // CONTO ALLA ROVESCIA: da 180s scende verso 0s
+                            const secondiRimanenti = Math.max(0, 180 - secondiTrascorsi);
+
+                            if (isValidata) {
+                                // Posizione già validata: mostra i minuti
+                                posEl.className = 'gira-posizione';
+                                posEl.removeAttribute('data-seconds-left');
+                                posEl.style.opacity = '1';
+                                posEl.style.fontWeight = '700';
+                                posEl.innerHTML = `${d.posizione} (${minutiValidati})`;
+                            } else {
+                                // Posizione in corso di validazione: mostra il countdown
+                                posEl.className = 'gira-posizione gira-countdown';
+                                posEl.setAttribute('data-seconds-left', secondiRimanenti);
+                                posEl.style.opacity = '0.65';
+                                posEl.style.fontWeight = 'normal';
+                                posEl.innerHTML = `${d.posizione} (-<span class="timer-sec">${secondiRimanenti}</span>s)`;
+                            }
+                        }
+                    }
 
                     // Aggiorna batteria
                     const battEl = riga.querySelector('.gira-batteria');

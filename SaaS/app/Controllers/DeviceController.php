@@ -17,7 +17,6 @@ class DeviceController
         Middleware::verificaPasswordAggiornata();
 
         $db            = Database::getInstance();
-        //$strutture_ids = Auth::strutture_accessibili();
         $id_struttura  = Auth::struttura_attiva();
         $strutture_ids = $id_struttura ? [$id_struttura] : Auth::strutture_accessibili();
 
@@ -33,7 +32,9 @@ class DeviceController
                         ds.ultimo_contatto,
                         TIMESTAMPDIFF(MINUTE, ds.ultimo_contatto, NOW()) AS minuti_silenzio,
                         COUNT(ud.id_utente) AS tot_utenti_assegnati,
-                        pl.posizione AS posizione_validata
+                        pl.posizione AS posizione_validata,
+                        COALESCE(TIMESTAMPDIFF(MINUTE, pl.iniziato_alle, NOW()), 0) AS minuti_validati,
+                        COALESCE(TIMESTAMPDIFF(SECOND, ds.posizione_da, NOW()), 0) AS secondi_trascorsi_val
                    FROM gir_device d
                    JOIN gir_struttura s      ON s.id = d.id_struttura
               LEFT JOIN gir_ubicazione u     ON u.id = d.id_ubicazione
@@ -44,7 +45,7 @@ class DeviceController
                   WHERE d.id_struttura IN ($placeholders)
                   GROUP BY d.id, s.ragione_sociale, u.area, u.subarea,
                            ds.posizione, ds.stato_batt, ds.stato_segnale,
-                           ds.ultimo_contatto, pl.posizione
+                           ds.ultimo_contatto, pl.posizione, pl.iniziato_alle, ds.posizione_da
                   ORDER BY u.area, u.subarea, d.label, d.mac"
             );
             $stmt->execute($strutture_ids);
@@ -69,9 +70,11 @@ class DeviceController
 
         $db = Database::getInstance();
 
-        // Stato attuale + posizione validata
+        // Stato attuale + posizione validata e calcolo countdown
         $stato = $db->prepare(
-            'SELECT ds.*, pl.posizione AS posizione_validata
+            'SELECT ds.*, pl.posizione AS posizione_validata,
+                    COALESCE(TIMESTAMPDIFF(MINUTE, pl.iniziato_alle, NOW()), 0) AS minuti_validati,
+                    COALESCE(TIMESTAMPDIFF(SECOND, ds.posizione_da, NOW()), 0) AS secondi_trascorsi_val
                FROM gir_device_stato ds
           LEFT JOIN gir_posizione_log pl ON pl.id_device = ds.id_device
                                         AND pl.terminato_alle IS NULL
@@ -111,9 +114,6 @@ class DeviceController
         );
         $utenti_assegnati->execute([':id' => $id]);
         $utenti_assegnati = $utenti_assegnati->fetchAll();
-
-        // Ubicazione corrente
-        $ubicazione = null;
 
         // Ubicazione corrente
         $ubicazione = null;

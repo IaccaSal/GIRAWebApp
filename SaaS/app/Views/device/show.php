@@ -38,14 +38,24 @@ $offline = isset($stato) && $stato
           'PRONO'  => 'pill--muted',
           default  => 'pill--muted',
         };
+
+        $is_validata = $stato['posizione'] === ($stato['posizione_validata'] ?? null);
+        $minuti_validati = (int)($stato['minuti_validati'] ?? 0);
+        $secondi_trascorsi = (int)($stato['secondi_trascorsi_val'] ?? 0);
+        $secondi_rimanenti = max(1, 180 - $secondi_trascorsi);
+
+        $html_posizione = '<span class="pill ' . $pill_pos . '">' . $stato['posizione'] . '</span>';
+        if ($is_validata) {
+          $html_posizione .= ' <span style="font-size:0.68rem; color:var(--muted);">✓ validata (' . $minuti_validati . ')</span>';
+        } else {
+          $html_posizione .= ' <span style="font-size:0.68rem; color:var(--muted); opacity:0.65;" class="gira-countdown" data-seconds-left="' . $secondi_rimanenti . '">in aggiornamento (-<span class="timer-sec">' . $secondi_rimanenti . '</span>s)</span>';
+        }
+
         $campi = [
           'Connessione' => $offline
             ? '<span style="color:var(--amber);">⚠ Offline</span>'
             : '<span style="color:var(--green);">● Online</span>',
-          'Posizione'   => '<span class="pill ' . $pill_pos . '">' . $stato['posizione'] . '</span>' .
-            ($stato['posizione'] === ($stato['posizione_validata'] ?? null)
-              ? ' <span style="font-size:0.68rem; color:var(--muted);">✓ validata</span>'
-              : ' <span style="font-size:0.68rem; color:var(--muted); opacity:0.65;">in aggiornamento</span>'),
+          'Posizione'   => $html_posizione,
           'Batteria'    => $stato['stato_batt'] !== null
             ? '<span style="color:' . ($stato['stato_batt'] < 20 ? 'var(--amber)' : 'var(--text)') . '">🔋 ' . $stato['stato_batt'] . '%</span>'
             : '—',
@@ -201,6 +211,64 @@ $offline = isset($stato) && $stato
   </div>
 </div>
 <script>
-  // Aggiorna la pagina ogni 10 secondi per mostrare dati freschi
-  setTimeout(() => location.reload(), 10000);
+  document.addEventListener('DOMContentLoaded', function() {
+
+    // 1. Ticker locale per far scorrere i secondi del countdown ogni secondo
+    setInterval(() => {
+      document.querySelectorAll('.gira-countdown').forEach(el => {
+        let sec = parseInt(el.getAttribute('data-seconds-left'), 10);
+        if (sec > 0) {
+          sec--;
+          el.setAttribute('data-seconds-left', sec);
+          const timerSpan = el.querySelector('.timer-sec');
+          if (timerSpan) timerSpan.textContent = sec;
+        }
+      });
+    }, 1000);
+
+    // 2. Polling silente (HTML-over-the-wire) per aggiornare lo "Stato attuale" senza ricaricare la pagina
+    const intervalloPolling = 10000; // 10 secondi
+    let timerPolling = null;
+
+    function aggiornaStato() {
+      fetch(window.location.href)
+        .then(response => response.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, 'text/html');
+
+          // Seleziona la prima card (Stato attuale) dalla risposta del server
+          const nuovaCardStato = doc.querySelectorAll('.grid--2 .card')[0];
+          const cardStatoAttuale = document.querySelectorAll('.grid--2 .card')[0];
+
+          if (nuovaCardStato && cardStatoAttuale) {
+            cardStatoAttuale.innerHTML = nuovaCardStato.innerHTML;
+          }
+        })
+        .catch(err => console.error('Errore durante l\'aggiornamento dello stato device:', err));
+    }
+
+    function avviaPolling() {
+      fermaPolling();
+      timerPolling = setInterval(aggiornaStato, intervalloPolling);
+    }
+
+    function fermaPolling() {
+      if (timerPolling) clearInterval(timerPolling);
+      timerPolling = null;
+    }
+
+    avviaPolling();
+
+    // Risparmio risorse: ferma il polling se l'utente cambia scheda del browser
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        fermaPolling();
+      } else {
+        aggiornaStato();
+        avviaPolling();
+      }
+    });
+
+  });
 </script>

@@ -139,24 +139,35 @@ foreach ($data['devices'] as $dev) {
     $posizione = calcola_posizione($x, $y, $z);
 
     // ── e. Aggiorna stato attuale device ────────────────────
+    // Recupera lo stato precedente per sapere se la posizione grezza è cambiata
+    $prevStato = $db->prepare("SELECT posizione, posizione_da FROM gir_device_stato WHERE id_device = :id");
+    $prevStato->execute([':id' => $idDevice]);
+    $prev = $prevStato->fetch();
+
+    $posizioneDa = date('Y-m-d H:i:s');
+    if ($prev && $prev['posizione'] === $posizione && !empty($prev['posizione_da'])) {
+        $posizioneDa = $prev['posizione_da']; // la posizione è la stessa, mantieni il timestamp iniziale
+    }
+
     $db->prepare(
         "INSERT INTO gir_device_stato
-            (id_device, posizione, stato_batt, stato_segnale, stato_pulsante,
-             ultimo_contatto)
+            (id_device, posizione, stato_batt, stato_segnale, stato_pulsante, ultimo_contatto, posizione_da)
          VALUES
-            (:id, :pos, :batt, :rssi, :pulsante, NOW())
+            (:id, :pos, :batt, :rssi, :pulsante, NOW(), :pos_da)
          ON DUPLICATE KEY UPDATE
             posizione       = VALUES(posizione),
             stato_batt      = VALUES(stato_batt),
             stato_segnale   = VALUES(stato_segnale),
             stato_pulsante  = VALUES(stato_pulsante),
-            ultimo_contatto = NOW()"
+            ultimo_contatto = NOW(),
+            posizione_da    = VALUES(posizione_da)"
     )->execute([
-        ':id'      => $idDevice,
-        ':pos'     => $posizione,
-        ':batt'    => $batteria,
-        ':rssi'    => $rssi,
+        ':id'       => $idDevice,
+        ':pos'      => $posizione,
+        ':batt'     => $batteria,
+        ':rssi'     => $rssi,
         ':pulsante' => $pulsante,
+        ':pos_da'   => $posizioneDa,
     ]);
 
     // ── f. Gestione cambio posizione con doppia isteresi ────
@@ -435,7 +446,8 @@ function analizza_alert(
          ORDER BY iniziato_alle DESC
          LIMIT 1"
     );
-    $log->execute([':id' => $idDevice, ':posizione' => $posizione, ':min_conf' => MIN_POSIZIONE_MINUTI]);
+    //$log->execute([':id' => $idDevice, ':posizione' => $posizione, ':min_conf' => MIN_POSIZIONE_MINUTI]);
+    $log->execute([':id' => $idDevice, ':posizione' => $posizione_validata, ':min_conf' => MIN_POSIZIONE_MINUTI]);
     $log = $log->fetch();
 
     if (!$log) return;

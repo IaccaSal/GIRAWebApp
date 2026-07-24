@@ -163,3 +163,173 @@ Array
     [rssi] => -35
 )
 
+
+============================================================
+=== PACCHETTO 6 / 10 ===
+=== 2026-05-04 11:46:33 ===
+============================================================
+
+RAW BODY:
+{"mac":"ef:3a:c3:36:b2:16","gw_mac":"ec:62:60:08:6f:58","name":"BeaconGira1","uuid":"fda50693-a4e2-4fb1-afcf-c6eb07647825","major":10011,"minor":19641,"event":"periodic","ts":"04/05/2026-11:46:31","accel":{"x":22,"y":-12,"z":975},"warning":0,"button":0,"batt_mv":2874,"uptime_s":78705,"rssi":-55}
+
+JSON DECODED:
+Array
+(
+    [mac] => ef:3a:c3:36:b2:16
+    [gw_mac] => ec:62:60:08:6f:58
+    [name] => BeaconGira1
+    [uuid] => fda50693-a4e2-4fb1-afcf-c6eb07647825
+    [major] => 10011
+    [minor] => 19641
+    [event] => periodic
+    [ts] => 04/05/2026-11:46:31
+    [accel] => Array
+        (
+            [x] => 22
+            [y] => -12
+            [z] => 975
+        )
+
+    [warning] => 0
+    [button] => 0
+    [batt_mv] => 2874
+    [uptime_s] => 78705
+    [rssi] => -55
+)
+
+
+============================================================
+=== PACCHETTO 7 / 10 ===
+=== 2026-05-04 11:51:35 ===
+============================================================
+
+RAW BODY:
+{"mac":"ef:3a:c3:36:b2:16","gw_mac":"ec:62:60:08:6f:58","name":"BeaconGira1","uuid":"fda50693-a4e2-4fb1-afcf-c6eb07647825","major":10011,"minor":19641,"event":"periodic","ts":"04/05/2026-11:51:32","accel":{"x":22,"y":-11,"z":974},"warning":0,"button":0,"batt_mv":2875,"uptime_s":78995,"rssi":-55}
+
+JSON DECODED:
+Array
+(
+    [mac] => ef:3a:c3:36:b2:16
+    [gw_mac] => ec:62:60:08:6f:58
+    [name] => BeaconGira1
+    [uuid] => fda50693-a4e2-4fb1-afcf-c6eb07647825
+    [major] => 10011
+    [minor] => 19641
+    [event] => periodic
+    [ts] => 04/05/2026-11:51:32
+    [accel] => Array
+        (
+            [x] => 22
+            [y] => -11
+            [z] => 974
+        )
+
+    [warning] => 0
+    [button] => 0
+    [batt_mv] => 2875
+    [uptime_s] => 78995
+    [rssi] => -55
+)
+
+
+============================================================
+=== PACCHETTO 8 / 10 ===
+=== 2026-05-04 11:56:34 ===
+============================================================
+
+RAW BODY:
+{"mac":"ef:3a:c3:36:b2:16","gw_mac":"ec:62:60:08:6f:58","name":"BeaconGira1","uuid":"fda50693-a4e2-4fb1-afcf-c6eb07647825","major":10011,"minor":19641,"event":"periodic","ts":"04/05/2026-11:56:32","accel":{"x":23,"y":-14,"z":977},"warning":0,"button":0,"batt_mv":2874,"uptime_s":79304,"rssi":-55}
+
+JSON DECODED:
+Array
+(
+    [mac] => ef:3a:c3:36:b2:16
+    [gw_mac] => ec:62:60:08:6f:58
+    [name] => BeaconGira1
+    [uuid] => fda50693-a4e2-4fb1-afcf-c6eb07647825
+    [major] => 10011
+    [minor] => 19641
+    [event] => periodic
+    [ts] => 04/05/2026-11:56:32
+    [accel] => Array
+        (
+            [x] => 23
+            [y] => -14
+            [z] => 977
+        )
+
+    [warning] => 0
+    [button] => 0
+    [batt_mv] => 2874
+    [uptime_s] => 79304
+    [rssi] => -55
+)
+
+
+============================================================
+=== PACCHETTO 9 / 10 ===
+=== 2026-05-04 12:01:34 ===
+============================================================
+
+RAW BODY:
+{"mac":"ef:3a:c3:36:b2:16","gw_mac":"ec:62:60:08:6f:58","name":"BeaconGira1","uuid":"fda50693-a4e2-4fb1-afcf-c6eb07647825","major":10011,"minor":19641,"event":"periodic","ts":"04/05/2026-12:01:33","accel":{"x":20,"y":-11,"z":976},"warning":0,"button":0,"batt_mv":2875,"uptime_s":79606,"rssi":-55}
+
+JSON DECODED:
+Array
+(
+    [mac] => ef:3a:c3:36:b2:16
+    [gw_mac] => ec:62:60:08:6f:58
+    [name] => BeaconGira1
+    [uuid] => fda50693-a4e2-4fb1-afcf-c6eb07647825
+    [major] => 10011
+    [minor] => 19641
+    [event] => periodic
+    [ts] => 04/05/2026-12:01:33
+    [accel] => Array
+        (
+            [x] => 20
+            [y] => -11
+            [z] => 976
+        )
+
+    [warning] => 0
+    [button] => 0
+    [batt_mv] => 2875
+    [uptime_s] => 79606
+    [rssi] => -55
+)
+
+
+============================================================
+=== PACCHETTO 10 / 10 ===
+=== 2026-05-04 12:06:35 ===
+============================================================
+
+RAW BODY:
+{"mac":"ef:3a:c3:36:b2:16","gw_mac":"ec:62:60:08:6f:58","name":"BeaconGira1","uuid":"fda50693-a4e2-4fb1-afcf-c6eb07647825","major":10011,"minor":19641,"event":"periodic","ts":"04/05/2026-12:06:33","accel":{"x":18,"y":-14,"z":976},"warning":0,"button":0,"batt_mv":2874,"uptime_s":79909,"rssi":-48}
+
+JSON DECODED:
+Array
+(
+    [mac] => ef:3a:c3:36:b2:16
+    [gw_mac] => ec:62:60:08:6f:58
+    [name] => BeaconGira1
+    [uuid] => fda50693-a4e2-4fb1-afcf-c6eb07647825
+    [major] => 10011
+    [minor] => 19641
+    [event] => periodic
+    [ts] => 04/05/2026-12:06:33
+    [accel] => Array
+        (
+            [x] => 18
+            [y] => -14
+            [z] => 976
+        )
+
+    [warning] => 0
+    [button] => 0
+    [batt_mv] => 2874
+    [uptime_s] => 79909
+    [rssi] => -48
+)
+

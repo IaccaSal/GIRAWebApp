@@ -125,22 +125,34 @@ class DashboardController
         // Stato device attivi
         $device_stato = $db->prepare(
             'SELECT d.id, d.label, d.mac,
-                    u.area, u.subarea,
-                    ds.posizione, ds.stato_batt, ds.stato_segnale,
-                    ds.ultimo_contatto,
-                    TIMESTAMPDIFF(MINUTE, ds.ultimo_contatto, NOW()) AS minuti_silenzio,
-                    a.tipo AS alert_tipo,
-                    pl.posizione AS posizione_validata
-               FROM gir_device d
-          LEFT JOIN gir_ubicazione u    ON u.id = d.id_ubicazione
-          LEFT JOIN gir_device_stato ds ON ds.id_device = d.id
-          LEFT JOIN gir_alert a         ON a.id_device = d.id
-                                       AND a.chiuso_alle IS NULL
-                                       AND a.tipo IN ("ROSSO","ARANCIO")
-          LEFT JOIN gir_posizione_log pl ON pl.id_device = d.id
-                                        AND pl.terminato_alle IS NULL
-              WHERE d.id_struttura = :id AND d.attivo = 1
-              ORDER BY a.tipo DESC, d.label'
+            u.area, u.subarea,
+            ds.posizione, ds.stato_batt, ds.stato_segnale,
+            ds.ultimo_contatto,
+            TIMESTAMPDIFF(MINUTE, ds.ultimo_contatto, NOW()) AS minuti_silenzio,
+            a.tipo AS alert_tipo,
+            pl.posizione AS posizione_validata,
+            -- 1. Minuti trascorsi dall\'inizio della posizione validata
+            TIMESTAMPDIFF(MINUTE, pl.iniziato_alle, NOW()) AS minuti_validati,
+            -- 2. Secondo trascorso dal PRIMO campione della nuova posizione in validazione
+            -- Se la posizione grezza differisce da quella validata, calcoliamo i secondi da r_first.primo_invio
+            COALESCE(TIMESTAMPDIFF(SECOND, r_first.primo_invio, NOW()), 0) AS secondi_trascorsi_val
+                FROM gir_device d
+            LEFT JOIN gir_ubicazione u     ON u.id = d.id_ubicazione
+            LEFT JOIN gir_device_stato ds  ON ds.id_device = d.id
+            LEFT JOIN gir_alert a          ON a.id_device = d.id
+                                            AND a.chiuso_alle IS NULL
+                                            AND a.tipo IN ("ROSSO","ARANCIO")
+            LEFT JOIN gir_posizione_log pl ON pl.id_device = d.id
+                                            AND pl.terminato_alle IS NULL
+            -- Recupera il timestamp del primo invio grezzo per la posizione NON ancora validata negli ultimi 3 minuti
+            LEFT JOIN (
+                SELECT id_device, MIN(ricevuto_alle) AS primo_invio
+                    FROM gir_raw
+                WHERE ricevuto_alle >= DATE_SUB(NOW(), INTERVAL 3 MINUTE)
+                GROUP BY id_device
+            ) r_first ON r_first.id_device = d.id
+                WHERE d.id_struttura = :id AND d.attivo = 1
+                ORDER BY a.tipo DESC, d.label'
         );
         $device_stato->execute([':id' => $id_struttura]);
         $device_stato = $device_stato->fetchAll();

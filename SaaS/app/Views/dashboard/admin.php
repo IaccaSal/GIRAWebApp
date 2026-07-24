@@ -82,12 +82,33 @@
             <?php endif; ?>
           </span>
           <span class="table-row__meta" style="display:flex; gap:var(--space-md); align-items:center;">
+            <?php
+            $is_validata = $d['posizione_validata'] && ($d['posizione'] === $d['posizione_validata']);
+
+            // 1. Minuti da cui risulta validata (es. 26)
+            $minuti_validati = (int)($d['minuti_validati'] ?? 0);
+
+            // 2. Countdown secondi: 180s (3min) meno i secondi già trascorsi
+            $secondi_trascorsi = (int)($d['secondi_trascorsi_val'] ?? 0);
+            $secondi_rimanenti = max(0, 180 - $secondi_trascorsi);
+            ?>
+
             <?php if (!$offline && $d['posizione']): ?>
-              <?php $is_validata = $d['posizione_validata'] && $d['posizione'] === $d['posizione_validata']; ?>
-              <span class="gira-posizione" style="font-size:0.72rem; <?= $is_validata ? 'font-weight:700;' : 'opacity:0.65;' ?>">
-                <?= $d['posizione'] ?>
-              </span>
+              <?php if ($is_validata): ?>
+                <!-- Posizione Validata -->
+                <span class="gira-posizione" style="font-size:0.72rem; font-weight:700;">
+                  <?= htmlspecialchars($d['posizione']) ?> (<?= $minuti_validati ?>)
+                </span>
+              <?php else: ?>
+                <!-- Posizione In Validazione: Countdown da -180s a 0s -->
+                <span class="gira-posizione gira-countdown"
+                  data-seconds-left="<?= $secondi_rimanenti ?>"
+                  style="font-size:0.72rem; opacity:0.65;">
+                  <?= htmlspecialchars($d['posizione']) ?> (-<span class="timer-sec"><?= $secondi_rimanenti ?></span>s)
+                </span>
+              <?php endif; ?>
             <?php endif; ?>
+
             <?php if ($d['stato_batt'] !== null): ?>
               <span class="gira-batteria" style="font-size:0.72rem; color:<?= $d['stato_batt'] < 20 ? 'var(--amber)' : 'var(--muted)' ?>">
                 🔋 <?= $d['stato_batt'] ?>%
@@ -104,23 +125,40 @@
   </div>
   <?php if (!empty($device_stato)): ?>
     <div style="margin-top:var(--space-md); padding-top:var(--space-sm); border-top:1px solid var(--border); font-size:0.68rem; color:var(--muted);">
-      <strong>SUPINO</strong> = posizione validata &nbsp;·&nbsp; <span style="opacity:0.65;">SUPINO</span> = in aggiornamento
+      <strong>SUPINO (26)</strong> = posizione validata (minuti) &nbsp;·&nbsp; <span style="opacity:0.65;">SUPINO (-180s)</span> = in aggiornamento
     </div>
   <?php endif; ?>
 </div>
 
 <script>
-  function aggiornaOrologio()
-  const now = new Date();
-  const d = String(now.getDate()).padStart(2, '0');
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const Y = now.getFullYear();
-  const H = String(now.getHours()).padStart(2, '0');
-  const i = String(now.getMinutes()).padStart(2, '0');
-  document.getElementById('gira-orologio').textContent = d + '/' + m + '/' + Y + ' ' + H + ':' + i;
+  function aggiornaOrologio() {
+    const now = new Date();
+    const d = String(now.getDate()).padStart(2, '0');
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const Y = now.getFullYear();
+    const H = String(now.getHours()).padStart(2, '0');
+    const i = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('gira-orologio').textContent = d + '/' + m + '/' + Y + ' ' + H + ':' + i;
   }
   aggiornaOrologio();
   setInterval(aggiornaOrologio, 1000);
+
+  function aggiornaCountdown() {
+    document.querySelectorAll('.gira-countdown').forEach(el => {
+      let left = parseInt(el.getAttribute('data-seconds-left'), 10);
+      if (isNaN(left)) return;
+
+      if (left > 0) {
+        left--;
+        el.setAttribute('data-seconds-left', left);
+        const spanSec = el.querySelector('.timer-sec');
+        if (spanSec) {
+          spanSec.textContent = left;
+        }
+      }
+    });
+  }
+  setInterval(aggiornaCountdown, 1000);
 </script>
 
 <?php $extra_js = '<script src="' . APP_URL . '/assets/js/polling.js"></script>

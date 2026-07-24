@@ -15,9 +15,9 @@ class ApiController
     {
         self::_richiediLoginJson();
 
-        $db        = Database::getInstance();
-        $ruolo     = Auth::ruolo();
-        $id_utente = Auth::id();
+        $db           = Database::getInstance();
+        $ruolo        = Auth::ruolo();
+        $id_utente    = Auth::id();
         $id_struttura = Auth::struttura_attiva();
 
         if ($ruolo === RUOLO_SUPERADMIN) {
@@ -101,18 +101,27 @@ class ApiController
         $id_utente    = Auth::id();
         $id_struttura = Auth::struttura_attiva();
 
+        $select_fields = "
+            d.id, d.label, d.mac,
+            ds.posizione, ds.stato_batt, ds.stato_segnale, ds.stato_pulsante,
+            ds.ultimo_contatto,
+            TIMESTAMPDIFF(MINUTE, ds.ultimo_contatto, NOW()) AS minuti_silenzio,
+            a.tipo AS alert_tipo,
+            pl.posizione AS posizione_validata,
+            COALESCE(TIMESTAMPDIFF(MINUTE, pl.iniziato_alle, NOW()), 0) AS minuti_validati,
+            COALESCE(TIMESTAMPDIFF(SECOND, ds.posizione_da, NOW()), 0) AS secondi_trascorsi_val
+        ";
+
         if ($ruolo === RUOLO_SUPERADMIN) {
             $stmt = $db->query(
-                "SELECT d.id, d.label, d.mac,
-                        ds.posizione, ds.stato_batt, ds.stato_segnale, ds.stato_pulsante,
-                        ds.ultimo_contatto,
-                        TIMESTAMPDIFF(MINUTE, ds.ultimo_contatto, NOW()) AS minuti_silenzio,
-                        a.tipo AS alert_tipo
+                "SELECT $select_fields
                    FROM gir_device d
-                   JOIN gir_device_stato ds ON ds.id_device = d.id
-              LEFT JOIN gir_alert a         ON a.id_device = d.id
-                                          AND a.chiuso_alle IS NULL
-                                          AND a.tipo IN ('ROSSO','ARANCIO','PULSANTE')
+                   JOIN gir_device_stato ds       ON ds.id_device = d.id
+              LEFT JOIN gir_alert a               ON a.id_device = d.id
+                                                 AND a.chiuso_alle IS NULL
+                                                 AND a.tipo IN ('ROSSO','ARANCIO','PULSANTE')
+              LEFT JOIN gir_posizione_log pl      ON pl.id_device = d.id
+                                                 AND pl.terminato_alle IS NULL
                   WHERE d.attivo = 1
                   ORDER BY d.label"
             );
@@ -122,16 +131,14 @@ class ApiController
             if (empty($strutture_ids)) self::_json([]);
             $ph   = implode(',', array_fill(0, count($strutture_ids), '?'));
             $stmt = $db->prepare(
-                "SELECT d.id, d.label, d.mac,
-                        ds.posizione, ds.stato_batt, ds.stato_segnale, ds.stato_pulsante,
-                        ds.ultimo_contatto,
-                        TIMESTAMPDIFF(MINUTE, ds.ultimo_contatto, NOW()) AS minuti_silenzio,
-                        a.tipo AS alert_tipo
+                "SELECT $select_fields
                    FROM gir_device d
-                   JOIN gir_device_stato ds ON ds.id_device = d.id
-              LEFT JOIN gir_alert a         ON a.id_device = d.id
-                                          AND a.chiuso_alle IS NULL
-                                          AND a.tipo IN ('ROSSO','ARANCIO','PULSANTE')
+                   JOIN gir_device_stato ds       ON ds.id_device = d.id
+              LEFT JOIN gir_alert a               ON a.id_device = d.id
+                                                 AND a.chiuso_alle IS NULL
+                                                 AND a.tipo IN ('ROSSO','ARANCIO','PULSANTE')
+              LEFT JOIN gir_posizione_log pl      ON pl.id_device = d.id
+                                                 AND pl.terminato_alle IS NULL
                   WHERE d.attivo = 1 AND d.id_struttura IN ($ph)
                   ORDER BY d.label"
             );
@@ -140,17 +147,15 @@ class ApiController
         } else {
             // OSA — solo device assegnati
             $stmt = $db->prepare(
-                "SELECT d.id, d.label, d.mac,
-                        ds.posizione, ds.stato_batt, ds.stato_segnale, ds.stato_pulsante,
-                        ds.ultimo_contatto,
-                        TIMESTAMPDIFF(MINUTE, ds.ultimo_contatto, NOW()) AS minuti_silenzio,
-                        a.tipo AS alert_tipo
+                "SELECT $select_fields
                    FROM gir_utente_device ud
-                   JOIN gir_device d          ON d.id = ud.id_device AND d.attivo = 1
-                   JOIN gir_device_stato ds   ON ds.id_device = d.id
-              LEFT JOIN gir_alert a           ON a.id_device = d.id
-                                           AND a.chiuso_alle IS NULL
-                                           AND a.tipo IN ('ROSSO','ARANCIO','PULSANTE')
+                   JOIN gir_device d              ON d.id = ud.id_device AND d.attivo = 1
+                   JOIN gir_device_stato ds       ON ds.id_device = d.id
+              LEFT JOIN gir_alert a               ON a.id_device = d.id
+                                                 AND a.chiuso_alle IS NULL
+                                                 AND a.tipo IN ('ROSSO','ARANCIO','PULSANTE')
+              LEFT JOIN gir_posizione_log pl      ON pl.id_device = d.id
+                                                 AND pl.terminato_alle IS NULL
                   WHERE ud.id_utente = :uid
                     AND (:id_struttura1 = 0 OR d.id_struttura = :id_struttura2)
                   ORDER BY d.label"
@@ -203,17 +208,16 @@ class ApiController
             $per_tipo = array_column($rows->fetchAll(), 'n', 'tipo');
 
             $data = [
-                'alert_rossi'   => (int)($per_tipo['ROSSO']    ?? 0),
-                'alert_arancio' => (int)($per_tipo['ARANCIO']  ?? 0),
-                'alert_batt'    => (int)($per_tipo['BATTERIA'] ?? 0),
-                'alert_offline' => (int)($per_tipo['OFFLINE']  ?? 0),
+                'alert_rossi'    => (int)($per_tipo['ROSSO']    ?? 0),
+                'alert_arancio'  => (int)($per_tipo['ARANCIO']  ?? 0),
+                'alert_batt'     => (int)($per_tipo['BATTERIA'] ?? 0),
+                'alert_offline'  => (int)($per_tipo['OFFLINE']  ?? 0),
                 'alert_pulsante' => (int)($per_tipo['PULSANTE'] ?? 0),
             ];
         }
 
         self::_json($data);
     }
-
 
     // ----------------------------------------------------------
     //  HELPERS PRIVATI
