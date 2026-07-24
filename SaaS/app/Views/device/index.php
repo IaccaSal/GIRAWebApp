@@ -3,11 +3,20 @@
 //  GIRA · app/Views/device/index.php
 // ============================================================
 
-// Filtro struttura attivo
+// Filtri attivi (struttura e stato disattivati)
 $filtro_struttura = (int)($_GET['id_struttura'] ?? 0);
+// Di default è 1 (nascosti), a meno che l'utente non scelga esplicitamente di mostrarli (?nascondi_off=0)
+$nascondi_off     = isset($_GET['nascondi_off']) ? (int)$_GET['nascondi_off'] : 1;
+
+// Filtro struttura
 $device_filtrati  = $filtro_struttura
   ? array_filter($device, fn($d) => (int)$d['id_struttura'] === $filtro_struttura)
   : $device;
+
+// Filtro dispositivi disattivati
+if ($nascondi_off) {
+  $device_filtrati = array_filter($device_filtrati, fn($d) => (int)$d['attivo'] === 1);
+}
 
 // Lista strutture uniche presenti nei device (per il dropdown filtro)
 $strutture_uniche = [];
@@ -15,6 +24,8 @@ foreach ($device as $d) {
   $strutture_uniche[$d['id_struttura']] = $d['struttura_nome'];
 }
 asort($strutture_uniche);
+
+$tot_disattivati = count(array_filter($device, fn($d) => (int)$d['attivo'] === 0));
 ?>
 
 <div class="page-header">
@@ -25,25 +36,49 @@ asort($strutture_uniche);
   <a href="<?= APP_URL ?>/device/crea<?= $filtro_struttura ? '?id_struttura=' . $filtro_struttura : '' ?>" class="btn btn--primary">+ Nuovo dispositivo</a>
 </div>
 
-<!-- Filtro struttura -->
-<?php if (count($strutture_uniche) > 1): ?>
-  <div class="flex-center gap-sm" style="margin-bottom:var(--space-lg);">
-    <a href="<?= APP_URL ?>/device"
+<!-- Filtri (Struttura + On/Off Disattivati) -->
+<div class="flex-center gap-sm" style="margin-bottom:var(--space-lg); flex-wrap:wrap;">
+  <?php if (count($strutture_uniche) > 1): ?>
+    <?php
+    $tutte_params = [];
+    if (!$nascondi_off) $tutte_params['nascondi_off'] = 0;
+    $url_tutte = APP_URL . '/device' . (!empty($tutte_params) ? '?' . http_build_query($tutte_params) : '');
+    ?>
+    <a href="<?= $url_tutte ?>"
       class="btn btn--outline"
       <?= !$filtro_struttura ? 'style="color:var(--green); border-color:var(--green);"' : '' ?>>
       Tutte <span style="font-size:0.65rem; margin-left:4px; color:var(--muted);"><?= count($device) ?></span>
     </a>
     <?php foreach ($strutture_uniche as $sid => $snome): ?>
-      <?php $tot = count(array_filter($device, fn($d) => (int)$d['id_struttura'] === (int)$sid)); ?>
-      <a href="<?= APP_URL ?>/device?id_struttura=<?= $sid ?>"
+      <?php
+      $tot = count(array_filter($device, fn($d) => (int)$d['id_struttura'] === (int)$sid));
+      $s_params = ['id_struttura' => $sid];
+      if (!$nascondi_off) $s_params['nascondi_off'] = 0;
+      ?>
+      <a href="<?= APP_URL ?>/device?<?= http_build_query($s_params) ?>"
         class="btn btn--outline"
         <?= $filtro_struttura === (int)$sid ? 'style="color:var(--green); border-color:var(--green);"' : '' ?>>
         <?= htmlspecialchars($snome) ?>
         <span style="font-size:0.65rem; margin-left:4px; color:var(--muted);"><?= $tot ?></span>
       </a>
     <?php endforeach; ?>
-  </div>
-<?php endif; ?>
+  <?php endif; ?>
+
+  <?php
+  // Tasto On/Off per disattivati
+  $toggle_params = [];
+  if ($filtro_struttura) $toggle_params['id_struttura'] = $filtro_struttura;
+  $toggle_params['nascondi_off'] = $nascondi_off ? 0 : 1;
+  $url_toggle = APP_URL . '/device?' . http_build_query($toggle_params);
+  ?>
+  <a href="<?= $url_toggle ?>"
+    class="btn btn--outline"
+    <?= $nascondi_off ? 'style="color:var(--green); border-color:var(--green);"' : '' ?>
+    title="Mostra o nascondi i dispositivi disattivati">
+    <?= $nascondi_off ? 'disattivati -> on' : 'disattivati -> off' ?>
+    <span style="font-size:0.65rem; margin-left:4px; color:var(--muted);"><?= $tot_disattivati ?></span>
+  </a>
+</div>
 
 <!-- Lista device -->
 <div class="table-stack">
@@ -148,7 +183,6 @@ asort($strutture_uniche);
     let timerPolling = null;
 
     function aggiornaTabella() {
-      // Usa l'URL attuale, così mantiene attivi eventuali filtri ?id_struttura=X
       fetch(window.location.href)
         .then(response => response.text())
         .then(html => {
@@ -157,7 +191,6 @@ asort($strutture_uniche);
           const nuovaTabella = doc.querySelector('.table-stack');
 
           if (nuovaTabella) {
-            // Sostituisce solo il contenuto della tabella, senza ricaricare la pagina
             document.querySelector('.table-stack').innerHTML = nuovaTabella.innerHTML;
           }
         })
@@ -176,12 +209,11 @@ asort($strutture_uniche);
 
     avviaPolling();
 
-    // 3. Risparmio risorse: ferma il polling se cambi scheda (come nella dashboard)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         fermaPolling();
       } else {
-        aggiornaTabella(); // Appena torni sulla tab, fa un aggiornamento istantaneo
+        aggiornaTabella();
         avviaPolling();
       }
     });
