@@ -56,9 +56,21 @@
 
         <span class="table-row__meta" style="display:flex; gap:var(--space-md); align-items:center;">
           <?php if (!$offline && $d['posizione']): ?>
-            <?php $is_validata = $d['posizione_validata'] && $d['posizione'] === $d['posizione_validata']; ?>
-            <span class="gira-posizione" style="font-size:0.72rem; color:var(--text); <?= $is_validata ? 'font-weight:700;' : 'opacity:0.65;' ?>">
-              <?= $d['posizione'] ?>
+            <?php
+            $is_validata        = !empty($d['posizione_validata']) && $d['posizione'] === $d['posizione_validata'];
+            $minuti_validati    = (int)($d['minuti_validati'] ?? 0);
+            $secondi_trascorsi  = (int)($d['secondi_trascorsi_val'] ?? 0);
+            $secondi_rimanenti  = max(1, 180 - $secondi_trascorsi);
+            ?>
+            <!-- CORRETTO: Unica classe gestita correttamente in modo pulito -->
+            <span class="gira-posizione <?= !$is_validata ? 'gira-countdown' : '' ?>" 
+                  style="font-size:0.72rem; color:var(--text); <?= $is_validata ? 'font-weight:700;' : 'opacity:0.65;' ?>"
+                  <?= !$is_validata ? 'data-seconds-left="' . $secondi_rimanenti . '"' : '' ?>>
+              <?php if ($is_validata): ?>
+                <?= htmlspecialchars($d['posizione']) ?> (<?= $minuti_validati ?>)
+              <?php else: ?>
+                <?= htmlspecialchars($d['posizione']) ?> (-<span class="timer-sec"><?= $secondi_rimanenti ?></span>s)
+              <?php endif; ?>
             </span>
           <?php elseif ($offline): ?>
             <span style="font-size:0.72rem; color:var(--muted);">Nessun segnale</span>
@@ -84,11 +96,11 @@
       </div>
     <?php endforeach; ?>
   </div>
-<?php if (!empty($device_assegnati)): ?>
+
   <div style="margin-top:var(--space-md); padding-top:var(--space-sm); border-top:1px solid var(--border); font-size:0.68rem; color:var(--muted);">
     <strong>SUPINO</strong> = posizione validata &nbsp;·&nbsp; <span style="opacity:0.65;">SUPINO</span> = in aggiornamento
   </div>
-  <?php endif; ?>
+<?php endif; ?>
 
 <script>
   function aggiornaOrologio() {
@@ -102,12 +114,31 @@
   }
   aggiornaOrologio();
   setInterval(aggiornaOrologio, 1000);
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Ticker locale per i secondi in countdown
+    setInterval(() => {
+      document.querySelectorAll('.gira-countdown').forEach(el => {
+        let sec = parseInt(el.getAttribute('data-seconds-left'), 10);
+        if (sec > 0) {
+          sec--;
+          el.setAttribute('data-seconds-left', sec);
+          const timerSpan = el.querySelector('.timer-sec');
+          if (timerSpan) timerSpan.textContent = sec;
+        }
+      });
+    }, 1000);
+  });
 </script>
 
-<?php $extra_js = '<script src="' . APP_URL . '/assets/js/polling.js"></script>
+<?php 
+// Aggiunto il parametro di versione (?v=...) per forzare lo smartphone ad aggiornare il file JS ed evitare la PWA cache
+$js_version = file_exists($_SERVER['DOCUMENT_ROOT'] . '/assets/js/polling.js') ? filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/polling.js') : time();
+$extra_js = '<script src="' . APP_URL . '/assets/js/polling.js?v=' . $js_version . '"></script>
 <script>
 const POLLING_INTERVAL = ' . POLLING_INTERVAL . ';
 GiraPolling.avvia("dashboard-operatore");
-</script>'; ?>
+</script>'; 
+?>
 
 <?php include VIEW_PATH . 'layout/footer.php'; ?>

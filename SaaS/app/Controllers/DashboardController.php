@@ -221,18 +221,20 @@ class DashboardController
                     TIMESTAMPDIFF(MINUTE, ds.ultimo_contatto, NOW()) AS minuti_silenzio,
                     a.id AS alert_id, a.tipo AS alert_tipo,
                     TIMESTAMPDIFF(MINUTE, a.aperto_alle, NOW()) AS alert_minuti,
-                    pl.posizione AS posizione_validata
+                    pl.posizione AS posizione_validata,
+                    COALESCE(TIMESTAMPDIFF(MINUTE, pl.iniziato_alle, NOW()), 0) AS minuti_validati,
+                    COALESCE(TIMESTAMPDIFF(SECOND, ds.posizione_da, NOW()), 0) AS secondi_trascorsi_val
                FROM gir_utente_device ud
-               JOIN gir_device d          ON d.id = ud.id_device AND d.attivo = 1
+               JOIN gir_device d           ON d.id = ud.id_device AND d.attivo = 1
           LEFT JOIN gir_ubicazione u       ON u.id = d.id_ubicazione
           LEFT JOIN gir_device_stato ds    ON ds.id_device = d.id
           LEFT JOIN gir_alert a            ON a.id_device = d.id
-                                          AND a.chiuso_alle IS NULL
-                                          AND a.tipo IN ("ROSSO","ARANCIO","PULSANTE")
+                                        AND a.chiuso_alle IS NULL
+                                        AND a.tipo IN ("ROSSO","ARANCIO","PULSANTE")
           LEFT JOIN gir_posizione_log pl   ON pl.id_device = d.id
-                                          AND pl.terminato_alle IS NULL
-              WHERE ud.id_utente = :uid AND (:id_struttura1 = 0 OR d.id_struttura = :id_struttura2)
-              ORDER BY FIELD(a.tipo,"PULSANTE","ROSSO","ARANCIO"), d.label'
+                                        AND pl.terminato_alle IS NULL
+               WHERE ud.id_utente = :uid AND (:id_struttura1 = 0 OR d.id_struttura = :id_struttura2)
+               ORDER BY FIELD(a.tipo,"PULSANTE","ROSSO","ARANCIO"), d.label'
         );
         $device_assegnati->execute([
             ':uid'           => $id_utente,
