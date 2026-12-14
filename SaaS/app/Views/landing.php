@@ -47,6 +47,10 @@
       margin-bottom: var(--space-2xl);
     }
 
+    .subtitle:has(+ .subtitle) {
+      margin-bottom: var(--space-md);
+    }
+
     .status-card {
       display: inline-flex;
       align-items: center;
@@ -102,7 +106,10 @@
       <p class="eyebrow">Care Monitor · RSA</p>
       <h1>Monitoraggio<br /><em>intelligente</em><br />del paziente.</h1>
       <p class="subtitle">
-        GIRA (Guida intelligente al Riposizionamento Assistito) è una piattaforma, basata su sensori giroscopici, per il monitoraggio continuo della postura degli anziani. Alert in tempo reale per gli operatori sanitari, zero infrastruttura aggiuntiva.
+        GIRA (Guida Intelligente al Riposizionamento Assistito) è una piattaforma, basata su sensori giroscopici, per il monitoraggio continuo della postura degli anziani. Alert in tempo reale per gli operatori sanitari, nessun software da installare.
+      </p>
+      <p class="subtitle">
+        Supporta il personale nel rispetto del piano di mobilizzazione e registra automaticamente i cambi di posizione.
       </p>
       <div class="card card--accent-left card--warn status-card anim-fadein anim-delay-3">
         <div class="status-dot status-dot--warn"></div>
@@ -120,7 +127,7 @@
         <div class="grid__item">
           <span class="feature-icon">📡</span>
           <p class="feature-title">Rilevamento postura</p>
-          <p>Sensori giroscopici sul petto rilevano in tempo reale la posizione del paziente: supino, lato A, lato B.</p>
+          <p>Sensori giroscopici sul petto rilevano in tempo reale la posizione del paziente: supino, prono o su un fianco, distinguendo i due lati.</p>
         </div>
         <div class="grid__item">
           <span class="feature-icon">🔔</span>
@@ -140,12 +147,12 @@
         <div class="grid__item">
           <span class="feature-icon">📊</span>
           <p class="feature-title">Storico posizioni</p>
-          <p>Log completo dei cambi di postura con durata. Report per turno e per paziente.</p>
+          <p>Log completo dei cambi di postura con durata. Report degli alert per periodo e per sensore.</p>
         </div>
         <div class="grid__item">
           <span class="feature-icon">⚡</span>
-          <p class="feature-title">Zero installazioni</p>
-          <p>Accesso via browser da qualsiasi dispositivo. Nessun software da installare in struttura.</p>
+          <p class="feature-title">Nessun software da installare</p>
+          <p>Accesso via browser da qualsiasi dispositivo. In struttura servono solo i sensori e i ricevitori che ne raccolgono i dati.</p>
         </div>
       </div>
     </section>
@@ -156,35 +163,35 @@
       <div class="table-stack">
         <div class="table-row">
           <span class="pill pill--ok table-row__pill">OK</span>
-          <span class="table-row__label">Stanza 3 · Letto A — Posizione: Lato A</span>
-          <span class="table-row__meta">aggiornato 00:42</span>
+          <span class="table-row__label">Stanza 3 · Letto A — Posizione: Su un fianco</span>
+          <span class="table-row__meta">aggiornato 15:29</span>
         </div>
         <div class="table-row">
           <span class="pill pill--warn table-row__pill">Arancio</span>
-          <span class="table-row__label">Stanza 7 · Letto B — Posizione: Supina da 22 min</span>
-          <span class="table-row__meta">alert 01:18</span>
+          <span class="table-row__label">Stanza 7 · Letto B — Posizione: Supina da 2h 10min</span>
+          <span class="table-row__meta">alert 15:20</span>
         </div>
         <div class="table-row">
           <span class="pill pill--red table-row__pill">Rosso</span>
-          <span class="table-row__label">Stanza 12 · Letto A — Posizione: Supina da 47 min</span>
-          <span class="table-row__meta">alert 01:03</span>
+          <span class="table-row__label">Stanza 12 · Letto A — Posizione: Supina da 3h 05min</span>
+          <span class="table-row__meta">alert 15:25</span>
         </div>
         <div class="table-row">
           <span class="pill pill--ok table-row__pill">OK</span>
-          <span class="table-row__label">Stanza 2 · Letto A — Posizione: Supina</span>
-          <span class="table-row__meta">aggiornato 01:55</span>
+          <span class="table-row__label">Stanza 2 · Letto A — Posizione: Supina da 35 min</span>
+          <span class="table-row__meta">aggiornato 15:30</span>
         </div>
         <div class="table-row">
           <span class="pill pill--warn table-row__pill">Batteria</span>
           <span class="table-row__label">Stanza 9 · Letto B — Batteria 12%</span>
-          <span class="table-row__meta">alert 00:30</span>
+          <span class="table-row__meta">alert 14:05</span>
         </div>
       </div>
     </section>
 
     <!-- FOOTER -->
     <footer class="anim-fadein anim-delay-5">
-      <span>© <?= date('Y') ?> GIRA · <a href="https://tischedo.it" target="_blank">tischedo.it</a></span>
+      <span>© <?= date('Y') ?> GIRA</span>
       <span>gira.tischedo.it · Tutti i diritti riservati</span>
     </footer>
 

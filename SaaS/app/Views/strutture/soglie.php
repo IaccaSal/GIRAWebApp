@@ -107,7 +107,7 @@
       <div class="form-group" style="background:transparent;">
         <label>🟠 Arancio — massimo</label>
         <input type="number" name="arancio_min_max"
-               value="<?= $soglie['arancio_min_max'] ?? 30 ?>" min="1" max="60" required/>
+               value="<?= $soglie['arancio_min_max'] ?? 30 ?>" min="1" max="240" required/>
       </div>
       <div class="form-group" style="background:transparent;">
         <label>🔴 Rosso — minimo</label>
@@ -117,7 +117,7 @@
       <div class="form-group" style="background:transparent;">
         <label>🔴 Rosso — massimo</label>
         <input type="number" name="rosso_min_max"
-               value="<?= $soglie['rosso_min_max'] ?? 60 ?>" min="1" max="120" required/>
+               value="<?= $soglie['rosso_min_max'] ?? 60 ?>" min="1" max="300" required/>
       </div>
     </div>
 
